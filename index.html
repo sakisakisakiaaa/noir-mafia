@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://dottap.com/ https://dottap.ru/ https://wap-engine.ru/; connect-src wss://dottap.com:7091 wss://dottap.ru:7091 wss://wap-engine.ru:7091; base-uri 'none'; form-action 'none'"
+    />
+    <title>NOIR · Мафия онлайн</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body class="signedOut">
+    <header>
+      <div class="wrap bar">
+        <button class="logo" data-go="lobby" aria-label="NOIR, лобби">
+          <svg viewBox="0 0 42 42" width="38" aria-hidden="true">
+            <path fill="currentColor" d="M21 1 4 17C-6 28 8 41 19 31l-4 9h12l-4-9c11 10 25-3 15-14z" />
+            <path
+              fill="#101014"
+              d="m6 22 13 3-2 3-6-1zm30 0-13 3 2 3 6-1zM10 19l4-1 2-7 5 1 5-1 2 7 4 1z"
+            /></svg
+          >NOIR
+        </button>
+        <a class="diag" href="status.html" target="_blank" rel="noopener">Проверить связь ↗</a>
+        <nav></nav>
+        <div id="account"></div>
+      </div>
+    </header>
+    <section class="authPage" aria-label="Авторизация">
+      <form id="signin" method="post">
+        <div class="over"><i></i>NOIR &nbsp; / &nbsp; КЛИЕНТ</div>
+        <h1>Mafia Online</h1>
+        <section id="savedAccounts" hidden aria-label="Сохранённые аккаунты">
+          <p id="accountPrompt" role="status">Выбери аккаунт для входа</p>
+          <div id="accountList"></div>
+          <button type="button" id="anotherAccount" aria-controls="manualLogin" aria-expanded="false">
+            + Другой аккаунт
+          </button>
+        </section>
+        <div id="manualLogin">
+          <p id="loginIntro">Войди с аккаунтом из мобильной игры, чтобы открыть список комнат.</p>
+          <label for="identity">Логин или почта</label>
+          <input
+            id="identity"
+            name="username"
+            type="text"
+            required
+            autocomplete="username"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="Ник для входа или почта"
+          />
+          <label for="password">Пароль</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Пароль от аккаунта"
+          />
+          <label class="loginOption"
+            ><input
+              id="remember"
+              type="checkbox"
+              autocomplete="off"
+              aria-describedby="rememberHint"
+            />Запомнить аккаунт в этом браузере</label
+          >
+          <div id="rememberHint">
+            Любой, кто пользуется этим профилем браузера, сможет войти без пароля.
+          </div>
+          <button type="submit" class="primary">Войти</button>
+          <button type="button" id="forgotPassword" class="textLink">Забыли пароль?</button>
+        </div>
+        <label class="loginOption"
+          ><input id="recover" type="checkbox" />Повторить вход один раз при обрыве связи до загрузки
+          комнат</label
+        >
+        <div id="authProgress" role="status" hidden></div>
+        <div id="authError" class="error" role="alert"></div>
+        <button type="button" id="abort" hidden>Отменить</button>
+        <small
+          >NOIR — неофициальный клиент. Вход идёт напрямую через сервер игры. Данные для быстрого входа
+          сохраняются в браузере только по твоему выбору.</small
+        >
+      </form>
+    </section>
+    <main class="wrap">
+      <button id="shade" data-action="players" aria-label="Закрыть список игроков"></button>
+      <div id="stage"></div>
+      <aside></aside>
+    </main>
+    <dialog></dialog>
+    <div id="toast" role="status" hidden></div>
+    <noscript>Для запуска включи JavaScript в браузере.</noscript>
+  </body>
+</html>

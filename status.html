@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Mafia Online · Проверка связи</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:radial-gradient(ellipse at 70% 8%,#263143,transparent 58%),#0e1118;
+    color:#f8f6f1; font:16px/1.5 "Segoe UI",sans-serif; display:grid; place-items:center; min-height:100svh }
+  main { width:min(580px,94vw); padding:36px 14px }
+  header,section,nav,footer { display:flex; align-items:center; gap:14px }
+  header { letter-spacing:.16em; font-weight:700; font-size:14px; text-transform:uppercase }
+  svg { width:42px; color:#ffb993 }
+  h1 { font-size:clamp(28px,6vw,42px); line-height:1.12; letter-spacing:-.04em; margin:34px 0 14px }
+  p,small,footer { color:#b5bfce }
+  p { margin:0 0 26px; min-height:3em }
+  article { background:#1b222e; border:1px solid #343e4c; border-radius:18px; padding:0 20px }
+  section { padding:18px 0; flex-wrap:wrap; gap:6px 12px }
+  section+section { border-top:1px solid #343e4c }
+  section div { margin-right:auto }
+  small { display:block; font-size:14px }
+  output { font-size:14px; font-weight:600; color:#c2cde1 }
+  output::before { content:""; display:inline-block; margin-right:7px; background:currentColor; border-radius:50%; width:8px; height:8px }
+  [data-state=ok] { color:#6ee2b6 }
+  [data-state=fail] { color:#ffb993 }
+  nav { margin:20px 0; flex-wrap:wrap; gap:10px }
+  button,nav a { flex:1 1 190px; text-align:center; font:inherit; font-weight:600; border-radius:12px;
+    padding:13px 10px; cursor:pointer; color:inherit; background:#252e3d; border:1px solid #414b5b; text-decoration:none }
+  nav a { background:#ffb993; color:#24150d; border-color:transparent }
+  button:disabled { opacity:.65; cursor:wait }
+  button:enabled:hover,nav a:hover { filter:brightness(1.12) }
+  footer { justify-content:space-between; flex-wrap:wrap; font-size:14px; margin-bottom:30px }
+  footer a { color:inherit; text-underline-offset:4px }
+</style>
+<main>
+  <header>
+    <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+      <path d="M24 2C20 10 5 17 5 28a10 10 0 0 0 17 7c-1 6-4 9-7 11h18c-3-2-6-5-7-11a10 10 0 0 0 17-7C43 17 28 10 24 2"/>
+      <path fill="#161d28" d="M11 24h7l3-6 5 12 3-6h8v3h-6l-5 10-5-12-1 2h-9z"/>
+    </svg>
+    Mafia Online
+  </header>
+  <div role="status">
+    <h1 id="title">Проверка связи</h1>
+    <p id="message">Проверяем три адреса игры. Это займёт до 10 секунд.</p>
+  </div>
+  <article>
+    <section><div><strong>Основной сервер</strong><small id="address">dottap.com:7091</small></div><output id="game">Ожидание</output></section>
+    <section><div><strong>Первый резерв</strong><small id="backupAddress">dottap.ru:7091</small></div><output id="backup">Ожидание</output></section>
+    <section><div><strong>Второй резерв</strong><small id="secondAddress">wap-engine.ru:7091</small></div><output id="secondBackup">Ожидание</output></section>
+    <section><div><strong>Bafia</strong><small>Дополнительная статистика</small></div><output id="stats">Ожидание</output></section>
+  </article>
+  <nav>
+    <a href="index.html" target="_blank" rel="noopener">Войти в NOIR ↗</a>
+    <button id="retry">Проверить ещё раз</button>
+  </nav>
+  <footer>
+    <time id="stamp"></time>
+    <a href="https://lumik0.github.io/bafiaonline/run/index.html" target="_blank" rel="noopener">Старая версия Bafia ↗</a>
+  </footer>
+  <small>Здесь проверяется только соединение. Запрос входа не отправляется. Статистика Bafia для игры не нужна.</small>
+</main>
+<script>
+  // Адреса опубликованы в https://github.com/lumik0/bafiaonline/blob/master/common/constants.ts
+  const el = id => document.getElementById(id);
+  function connect(host, timeout) {
+    return new Promise(resolve => {
+      let socket;
+      const timer = setTimeout(() => finish(false), timeout);
+      function finish(ok) {
+        clearTimeout(timer);
+        if (socket) {
+          socket.onopen = socket.onerror = socket.onclose = null;
+          socket.close();
+        }
+        resolve(ok);
+      }
+      try {
+        socket = new WebSocket('wss://' + host);
+        socket.onopen = () => finish(true);
+        socket.onerror = socket.onclose = () => finish(false);
+      } catch { finish(false); }
+    });
+  }
+  async function check(id, host, timeout = 10000) {
+    const out = el(id);
+    out.dataset.state = 'pending';
+    out.textContent = 'Проверка…';
+    const ok = await connect(host, timeout);
+    out.dataset.state = ok ? 'ok' : 'fail';
+    out.textContent = ok ? 'Есть связь' : 'Нет связи';
+    return ok;
+  }
+  const initial = [el('title').textContent, el('message').textContent];
+  async function run() {
+    el('retry').disabled = true;
+    el('stamp').textContent = '';
+    [el('title').textContent, el('message').textContent] = initial;
+    const stats = check('stats', 'play.nomadhost.pp.ua');
+    const [game, backup, secondBackup] = await Promise.all([
+      check('game', el('address').textContent, 8000),
+      check('backup', el('backupAddress').textContent),
+      check('secondBackup', el('secondAddress').textContent)
+    ]);
+    el('title').textContent = game || backup || secondBackup ? 'Сервер игры отвечает' : 'Нет связи с игрой';
+    el('message').textContent = game ? 'Основной адрес доступен. Можно попробовать войти.'
+      : backup ? 'Доступен dottap.ru. Клиент подключится к нему, если основной адрес не ответит.'
+      : secondBackup ? 'Доступен wap-engine.ru. Клиент подключится к нему, если первые два адреса не ответят.'
+      : 'Все три адреса игры недоступны из этого браузера. Попробуй другую сеть или повтори позже.';
+    el('stamp').textContent = 'Проверено в ' + new Date().toLocaleTimeString('ru-RU');
+    await stats;
+    el('retry').disabled = false;
+  }
+  el('retry').onclick = run;
+  run();
+</script>
+</html>
