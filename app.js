@@ -2463,7 +2463,7 @@
           return unavailable();
         }
         __privateSet(this, _socket, ws);
-        __privateSet(this, _timeout, setTimeout(unavailable, Math.min(remaining, backup ? 5e3 : 4e3)));
+        __privateSet(this, _timeout, setTimeout(unavailable, Math.min(remaining, backup ? 6e3 : 6e3)));
         ws.onclose = ws.onerror = unavailable;
         ws.onopen = () => {
           if (__privateGet(this, _socket) !== ws) return;
@@ -4317,7 +4317,7 @@
     <div class="chatControls">
        ${active && full ? `<button class="rosterButton" data-action="players">${icon(Users, 17)}<span>Игроки</span> <b id="population">${players.length}</b></button>` : ""}
        ${full && document.fullscreenEnabled ? btn("fullscreen", document.fullscreenElement ? Shrink : Fullscreen, "На весь экран") : ""}
-       ${btn("chat", full ? Minimize2 : Maximize2, full ? "Свернуть" : "Развернуть")}</div></div>
+       ${active ? btn("leave", LogOut, "Выйти из комнаты") : btn("chat", full ? Minimize2 : Maximize2, full ? "Свернуть" : "Развернуть")}</div></div>
     ${paused ? `<div class="empty">Сервер обновляет список ${page === "friends" ? "друзей" : "комнат"}.<br>При переходе в чат список встанет на паузу.<button class="secondary" data-action="chat">Перейти в чат</button></div>` : `${active ? '<div id="phaseBanner" class="phaseBanner"></div><div id="quickPlayers" class="quickPlayers" aria-label="Игроки за столом"></div>' : ""}<div class="feed" role="log" aria-live="polite"></div><form id="compose"><button type="button" class="jump" data-action="down" hidden>${icon(ArrowDown, 15)} Новые сообщения</button><div class="inputBar"><input aria-label="Сообщение" autocomplete="off" placeholder="Написать сообщение…" maxlength="200" required><button type="button" class="icon" data-action="emoji" aria-label="Эмодзи">${icon(FaceSlightlySmiling)}</button><button class="send" aria-label="Отправить">${icon(Send, 17)}</button></div></form>`}`;
         if (paused) return;
         $("#compose input").value = draft;
