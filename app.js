@@ -2463,7 +2463,7 @@
           return unavailable();
         }
         __privateSet(this, _socket, ws);
-        __privateSet(this, _timeout, setTimeout(unavailable, Math.min(remaining, backup ? 1e4 : 8e3)));
+        __privateSet(this, _timeout, setTimeout(unavailable, Math.min(remaining, backup ? 5e3 : 4e3)));
         ws.onclose = ws.onerror = unavailable;
         ws.onopen = () => {
           if (__privateGet(this, _socket) !== ws) return;
@@ -2885,6 +2885,20 @@
         ["path", { d: "M15 6h1v4" }],
         ["path", { d: "m6.134 14.768.866-.5 2 3.464" }],
         ["circle", { cx: "16", cy: "8", r: "6" }]
+      ];
+    }
+  });
+
+  // node_modules/lucide/dist/esm/icons/crosshair.mjs
+  var Crosshair;
+  var init_crosshair = __esm({
+    "node_modules/lucide/dist/esm/icons/crosshair.mjs"() {
+      Crosshair = [
+        ["circle", { cx: "12", cy: "12", r: "10" }],
+        ["line", { x1: "22", x2: "18", y1: "12", y2: "12" }],
+        ["line", { x1: "6", x2: "2", y1: "12", y2: "12" }],
+        ["line", { x1: "12", x2: "12", y1: "6", y2: "2" }],
+        ["line", { x1: "12", x2: "12", y1: "22", y2: "18" }]
       ];
     }
   });
@@ -3614,6 +3628,7 @@
       init_chevron_down();
       init_chevron_right();
       init_coins();
+      init_crosshair();
       init_crown();
       init_drama();
       init_eye();
@@ -3841,9 +3856,23 @@
       var filter = "all";
       var unlocked = false;
       var noRoles = load("noRoles", false) === true;
+      var clearChatOnStart = load("clearChatOnStart", false) === true;
+      var theme = load("theme", "noir");
       var sort = "default";
       var wide = false;
       var myAvatar = load("avatar", 15);
+      var THEMES = [
+        ["noir", "NOIR"],
+        ["slate", "Графит"],
+        ["light", "Светлая"],
+        ["emerald", "Изумруд"],
+        ["midnight", "Полночь"]
+      ];
+      var applyTheme = (name) => {
+        const valid = THEMES.some(([id]) => id === name) ? name : "noir";
+        theme = valid;
+        document.body.dataset.theme = valid;
+      };
       var client = new Client(receive, disconnected);
       var key = (k) => "live." + (myId ?? "guest") + "." + k;
       var stars = () => load(key("stars"), []);
@@ -3980,7 +4009,8 @@
       function login(error = "") {
         loginAttempt++;
         pendingSave = selectedId = profileTarget = void 0;
-        document.body.classList.remove("playing", "expanded", "roster");
+        document.body.classList.remove("playing", "expanded", "roster", "typing");
+        delete document.body.dataset.phase;
         photos.clear();
         myPhoto = "";
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {
@@ -4075,7 +4105,8 @@
         }
         if (pending) return;
         stopLoading();
-        document.body.classList.remove("roster");
+        document.body.classList.remove("roster", "typing");
+        delete document.body.dataset.phase;
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {
         });
         page = to;
@@ -4138,6 +4169,11 @@
         );
         if (sort === "count") list.sort((a, b) => b.playersNum - a.playersNum);
         if (sort === "level") list.sort((a, b) => a.minLevel - b.minLevel);
+        list.sort((a, b) => {
+          const am = a.myStatus === 0 || a.myStatus === 1 ? 0 : 1;
+          const bm = b.myStatus === 0 || b.myStatus === 1 ? 0 : 1;
+          return am - bm;
+        });
         return list;
       }
       function renderList() {
@@ -4165,9 +4201,9 @@
         }
         $("#rows").innerHTML = list.map((r) => {
           const i = r.art ?? hash(r.id) % 8, isFav = fav.includes(r.id);
-          return `<article class="row"><button data-room="${esc(r.id)}" class="roomLine">
+          return `<article class="row ${r.myStatus === 0 || r.myStatus === 1 ? "inRoom" : ""}"><button data-room="${esc(r.id)}" class="roomLine">
       <span class="tile t${i}">${icon(art[i], 24)}</span>
-      <span class="name"><b>${esc(r.title)} ${r.password ? icon(LockKeyhole, 13) : ""}${r.invited ? `<span class="inviteTag">Приглашение${r.inviter ? " · " + esc(r.inviter) : ""}</span>` : ""}</b><small>${r.vip ? "VIP · " : ""}От ${r.minLevel} ур.${r.friendsInRoom ? " · Друзья " + r.friendsInRoom : ""}</small></span>
+      <span class="name"><b>${esc(r.title)} ${r.password ? icon(LockKeyhole, 13) : ""}${r.myStatus === 0 ? '<span class="inviteTag">Ты в игре</span>' : r.myStatus === 1 ? '<span class="inviteTag deadTag">Выбыл</span>' : ""}${r.invited ? `<span class="inviteTag">Приглашение${r.inviter ? " · " + esc(r.inviter) : ""}</span>` : ""}</b><small>${r.vip ? "VIP · " : ""}От ${r.minLevel} ур.${r.friendsInRoom ? " · Друзья " + r.friendsInRoom : ""}</small></span>
 
       <span class="capacity">${icon(Users, 16)}${r.playersNum}<em>/${r.maxPlayers || "—"}</em></span>
       <span class="state">${r.past ? "В архиве" : label(r)}</span>
@@ -4285,6 +4321,15 @@
     ${paused ? `<div class="empty">Сервер обновляет список ${page === "friends" ? "друзей" : "комнат"}.<br>При переходе в чат список встанет на паузу.<button class="secondary" data-action="chat">Перейти в чат</button></div>` : `${active ? '<div id="phaseBanner" class="phaseBanner"></div><div id="quickPlayers" class="quickPlayers" aria-label="Игроки за столом"></div>' : ""}<div class="feed" role="log" aria-live="polite"></div><form id="compose"><button type="button" class="jump" data-action="down" hidden>${icon(ArrowDown, 15)} Новые сообщения</button><div class="inputBar"><input aria-label="Сообщение" autocomplete="off" placeholder="Написать сообщение…" maxlength="200" required><button type="button" class="icon" data-action="emoji" aria-label="Эмодзи">${icon(FaceSlightlySmiling)}</button><button class="send" aria-label="Отправить">${icon(Send, 17)}</button></div></form>`}`;
         if (paused) return;
         $("#compose input").value = draft;
+        const composeInput = $("#compose input");
+        composeInput.onfocus = () => {
+          if (active) document.body.classList.add("typing");
+        };
+        composeInput.onblur = () => {
+          setTimeout(() => {
+            if (document.activeElement !== $("#compose input")) document.body.classList.remove("typing");
+          }, 120);
+        };
         const stream = $(".feed");
         stream.onscroll = () => {
           if (stream.isConnected && atBottom(stream)) $(".jump").hidden = true;
@@ -4414,6 +4459,7 @@
           }
         }
         el.className = `phaseBanner pb-${tone}`;
+        document.body.dataset.phase = tone;
         el.innerHTML = `<div class="pbLeft">${icon(ic, 17)}<div class="pbText"><b>${esc(title)}</b><small>${esc(hint)}</small></div></div><div class="pbRight">${teamHtml}${myRoleHtml}${giveUpHtml}${timer}</div>`;
       }
       function isPlayerActionable(p) {
@@ -4464,7 +4510,7 @@
         </span>
         ${playerEffectsHtml(p, true)}
         ${totalVotes ? `<em class="qVote">${totalVotes}</em>` : ""}
-        ${mark ? `<em class="qMark">${esc(mark)}</em>` : ""}
+        ${mark ? `<em class="qMark">${esc(mark)}</em>` : actionable ? `<span class="aimIcon">${icon(Crosshair, 13)}</span>` : ""}
       </button>`;
         }).join("");
       }
@@ -4546,7 +4592,7 @@
             fetchRooms(attempt + 1);
             return;
           }
-          if (attempt === 3 && !invalidList && myId && client.silentFor >= 14e3) {
+          if (attempt === 3 && !invalidList && myId && client.silentFor >= 9e3) {
             checkingProfile = true;
             client.send("getUserProfile", { playerObjectId: myId });
           }
@@ -4590,6 +4636,11 @@
         );
         messages = [];
         wide = true;
+        document.body.classList.remove("typing");
+        try {
+          history.pushState({ noirRoom: r.id }, "");
+        } catch {
+        }
         client.send("createPlayer", address());
         render();
         window.scrollTo(0, 0);
@@ -4733,7 +4784,7 @@
           const totalVotes = Math.max(p.vote || 0, voters.length);
           const votersHtml = voters.length ? `<span class="votersRow">${voters.map((v) => `<span class="voterTag ${v.isMafia ? "maf" : ""}">${esc(v.voterName)}</span>`).join("")}</span>` : "";
           return `<div class="playerCard ${mark ? "marked" : ""} ${dead ? "isDead" : ""} ${voters.some((v) => v.isMafia) ? "mafVoted" : ""}">
-          <button class="row" data-player="${esc(p.id)}" ${actOk ? "" : "disabled"}>${avatar(p.i, p.photo)}<span class="name"><b>${dead ? icon(Skull, 13) : ""}${esc(p.name)}${p.id === myId ? " · Ты" : ""}${mark ? ` <em class="targetMark">${esc(mark)}</em>` : ""}</b><small>${dead ? "Выбыл" : p.role ? "" : "Игрок"}${totalVotes ? " · Голосов " + totalVotes : ""}</small>${roleTag || effects ? `<span class="cardBadges">${roleTag}${effects}</span>` : ""}${votersHtml}</span>${actOk ? icon(ChevronRight) : ""}</button>
+          <button class="row" data-player="${esc(p.id)}" ${actOk ? "" : "disabled"}>${avatar(p.i, p.photo)}<span class="name"><b>${dead ? icon(Skull, 13) : ""}${esc(p.name)}${p.id === myId ? " · Ты" : ""}${mark ? ` <em class="targetMark">${esc(mark)}</em>` : ""}</b><small>${dead ? "Выбыл" : p.role ? "" : "Игрок"}${totalVotes ? " · Голосов " + totalVotes : ""}</small>${roleTag || effects ? `<span class="cardBadges">${roleTag}${effects}</span>` : ""}${votersHtml}</span>${actOk ? `<span class="aimIcon">${icon(Crosshair, 16)}</span>` : ""}</button>
           ${p.id && p.id !== myId ? `<div class="playerMiniActions"><button type="button" class="icon" data-view-profile="${esc(p.id)}" title="Профиль" aria-label="Профиль ${esc(p.name)}">${icon(Users, 14)}</button>${phase.status < 2 ? `<button type="button" class="icon" data-kick-player="${esc(p.id)}" title="Предложить исключить" aria-label="Исключить ${esc(p.name)}">${icon(Ban, 14)}</button>` : ""}</div>` : ""}
         </div>`;
         }).join("")}</div>
@@ -4763,7 +4814,8 @@
         const labelText = current === 3 ? "Голос" : "Ход";
         if (live && client.send("roleAction", { ...address(), playerObjectId: id })) {
           myTargets.set(id, labelText);
-          document.body.classList.remove("roster");
+          document.body.classList.remove("roster", "typing");
+          delete document.body.dataset.phase;
           renderGame();
           renderQuickPlayers();
           toast((current === 3 ? "Голос: " : "Ход: ") + target.name);
@@ -4807,7 +4859,10 @@
           active ? "К игре" : "Выйти из аккаунта",
           () => {
             dialog.close();
-            if (!active) disconnected();
+            if (!active) {
+              save("autoLogin", false);
+              disconnected();
+            }
           }
         );
       }
@@ -5079,15 +5134,19 @@
       function settings() {
         modal(
           "Настройки",
-          `<p>Запасной портрет, если фото профиля недоступно</p><div class="picker">${names.map((n, i) => `<button aria-label="${n}" type="button" class="${i === myAvatar ? "chosen" : ""}" data-pick="${i}">${avatar(i)}</button>`).join("")}</div>
+          `<label>Тема оформления<select id="themeSelect">${THEMES.map(([id, label2]) => `<option value="${id}" ${theme === id ? "selected" : ""}>${label2}</option>`).join("")}</select></label>
+    <label><input id="clearChat" type="checkbox" ${clearChatOnStart ? "checked" : ""}> Очищать чат после начала игры</label>
     <label><input id="compact" type="checkbox" ${document.body.classList.contains("compact") ? "checked" : ""}> Компактный список комнат</label>
     <a target="_blank" rel="noopener" href="status.html">Диагностика подключения ↗</a>`,
           "Готово",
           () => {
+            const nextTheme = $("#themeSelect").value;
+            save("theme", nextTheme);
+            applyTheme(nextTheme);
+            clearChatOnStart = $("#clearChat").checked;
+            save("clearChatOnStart", clearChatOnStart);
             save("compact", $("#compact").checked);
             document.body.classList.toggle("compact", $("#compact").checked);
-            myAvatar = +$(".chosen").dataset.pick;
-            save("avatar", myAvatar);
             dialog.close();
             render();
           }
@@ -5100,7 +5159,8 @@
         }
         if (wide && document.fullscreenElement) document.exitFullscreen().catch(() => {
         });
-        document.body.classList.remove("roster");
+        document.body.classList.remove("roster", "typing");
+        delete document.body.dataset.phase;
         wide = !wide;
         document.body.classList.toggle("expanded", wide);
         renderChat();
@@ -5536,7 +5596,9 @@
         }
         if (name === "signedIn") {
           live = true;
+          const shouldAuto = !!pendingSave || !!selectedId;
           rememberConfirmed(d);
+          if (shouldAuto) save("autoLogin", true);
           loginForm.reset();
           identity.value = password.value = "";
           document.body.classList.remove("signedOut");
@@ -5547,8 +5609,6 @@
           messages = [];
           totalChat = void 0;
           stopLoading();
-          loading = waitingProfile = true;
-          loadMessage = "Вход подтверждён. Получаем профиль…";
           page = "lobby";
           wide = false;
           resetFilters();
@@ -5556,9 +5616,7 @@
           dialog.close();
           render();
           client.send("addClientToDashboard");
-          roomLoadTimeout = setTimeout(() => {
-            if (waitingProfile && inLobby()) fetchRooms();
-          }, 1500);
+          fetchRooms();
           return;
         }
         if (name === "dashboard") {
@@ -5847,6 +5905,9 @@
             return;
           }
           if (name === "chatMessage") {
+            if (clearChatOnStart && active && d.message?.type === 4) {
+              messages = [];
+            }
             post(d.message, true);
             feed();
             if (active && [10, 14, 27].includes(d.message?.type)) {
@@ -5895,6 +5956,10 @@
               if (phase.status < 3) players = d.users.map(asPlayer);
               break;
             case "gameStatus":
+              if (clearChatOnStart && phase.status < 3 && d.status?.status === 3) {
+                messages = [];
+                feed(true);
+              }
               phase = { ...phase, ...d.status };
               break;
             case "gameDayTime":
@@ -6018,7 +6083,32 @@
         renderList();
       }
       document.body.classList.toggle("compact", load("compact", false));
+      applyTheme(theme);
+      window.addEventListener("popstate", () => {
+        if (!live || !active) return;
+        if (document.body.classList.contains("roster")) {
+          document.body.classList.remove("roster", "typing");
+          delete document.body.dataset.phase;
+        } else if (!dialog.open) {
+          leave();
+        }
+        try {
+          history.pushState({ noirRoom: active.id }, "");
+        } catch {
+        }
+      });
       login();
+      if (load("autoLogin", false) === true) {
+        listAccounts().then((accounts) => {
+          if (!accounts.length || live || submit.disabled) return;
+          return readAccount(accounts[0].id).then((creds) => {
+            if (live || submit.disabled) return;
+            selectedId = accounts[0].id;
+            connect(creds);
+          });
+        }).catch(() => {
+        });
+      }
     }
   });
   require_main();
@@ -6047,6 +6137,7 @@ lucide/dist/esm/icons/check.mjs:
 lucide/dist/esm/icons/chevron-down.mjs:
 lucide/dist/esm/icons/chevron-right.mjs:
 lucide/dist/esm/icons/coins.mjs:
+lucide/dist/esm/icons/crosshair.mjs:
 lucide/dist/esm/icons/crown.mjs:
 lucide/dist/esm/icons/drama.mjs:
 lucide/dist/esm/icons/eye.mjs:
